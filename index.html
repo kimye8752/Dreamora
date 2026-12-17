@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dreamora - Books & Writing</title>
-  <meta name="description" content="Discover remarkable books and write your next novel at Dreamora.">
+  <title>Dreamora by Kimyean - Books &amp; Writing</title>
+  <meta name="description" content="Discover remarkable books and write your next novel at Dreamora by Kimyean.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -16,7 +16,10 @@
   <div class="auth-overlay" id="authOverlay" aria-hidden="true">
     <section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
       <button class="auth-close icon-button" id="closeAuth" aria-label="Close"><i data-lucide="x"></i></button>
-      <div class="auth-brand"><span class="brand-mark"><i data-lucide="feather"></i></span><span>Dreamora</span></div>
+      <div class="auth-brand">
+        <span class="brand-mark"><i data-lucide="feather"></i></span>
+        <span class="brand-copy"><span>Dreamora</span><small class="brand-byline" data-no-translate>by Kimyean</small></span>
+      </div>
       <h1 id="authTitle">Create your account</h1>
       <p class="auth-subtitle" id="authSubtitle">Write stories, discover books, and publish your work.</p>
 
@@ -46,26 +49,101 @@
     </section>
   </div>
 
+  <section class="view" id="profileView">
+  <aside class="profile-panel" id="profilePanel" aria-label="Profile settings">
+    <div class="profile-panel-header">
+      <div>
+        <span class="eyebrow">My account</span>
+        <h2>Profile</h2>
+      </div>
+      <button class="icon-button" id="closeProfile" aria-label="Close profile"><i data-lucide="x"></i></button>
+    </div>
+
+    <form id="profileForm" class="profile-form">
+      <div class="profile-avatar" id="profileAvatar" role="img" aria-label="Profile photo">M</div>
+      <label for="profilePhotoInput">Profile photo</label>
+      <input id="profilePhotoInput" type="file" accept="image/png,image/jpeg,image/webp">
+      <p class="profile-field-hint">Profile photo changes are limited to once every 7 days.</p>
+      <section class="profile-connections-section">
+        <div class="section-heading">
+          <div><span class="eyebrow" data-no-edit>Your community</span><h2 data-no-edit>Friends &amp; Followers</h2></div>
+        </div>
+        <div class="connection-counts">
+          <span>Friends <strong id="profileFriendCount" data-no-edit>0</strong></span>
+          <span>Followers <strong id="profileFollowerCount" data-no-edit>0</strong></span>
+          <span>Following <strong id="profileFollowingCount" data-no-edit>0</strong></span>
+        </div>
+        <div class="connection-tabs" role="tablist" aria-label="Friends and followers">
+          <button type="button" class="active" data-connection-list="followers" aria-pressed="true">Followers</button>
+          <button type="button" data-connection-list="following" aria-pressed="false">Following</button>
+          <button type="button" data-connection-list="friends" aria-pressed="false">Friends</button>
+        </div>
+        <div class="profile-connections-list" id="profileConnectionsList"></div>
+      </section>
+      <label for="profileName">Name</label>
+      <input id="profileName" type="text" autocomplete="name" placeholder="Your name">
+      <p class="profile-field-hint">Name changes are limited to once every 7 days.</p>
+      <label for="profileEmail">Email</label>
+      <input id="profileEmail" type="email" autocomplete="email" placeholder="you@example.com" disabled>
+      <label for="profilePhone">Phone number</label>
+      <input id="profilePhone" type="tel" autocomplete="tel" placeholder="+855 123 456 789">
+      <label for="profileBio">Bio</label>
+      <textarea id="profileBio" rows="4" placeholder="Tell readers about yourself"></textarea>
+      <label for="profileLanguage">Language</label>
+      <select id="profileLanguage">
+        <option value="en">English</option>
+        <option value="km">Khmer</option>
+      </select>
+
+      <div class="social-links">
+        <span>Social links</span>
+        <label for="profileInstagram"><i data-lucide="instagram"></i> Instagram</label>
+        <input id="profileInstagram" type="url" placeholder="https://instagram.com/username">
+        <label for="profileTiktok"><i data-lucide="music-2"></i> TikTok</label>
+        <input id="profileTiktok" type="url" placeholder="https://tiktok.com/@username">
+        <label for="profileFacebook"><i data-lucide="facebook"></i> Facebook</label>
+        <input id="profileFacebook" type="url" placeholder="https://facebook.com/username">
+      </div>
+
+      <button class="primary-button profile-save" type="submit"><i data-lucide="check"></i><span>Save profile</span></button>
+    </form>
+
+    <div class="profile-actions">
+      <button class="profile-action" id="profileLoginButton" type="button"><i data-lucide="log-in"></i><span>Log in</span></button>
+      <button class="profile-action logout" id="profileLogoutButton" type="button"><i data-lucide="log-out"></i><span>Log out</span></button>
+    </div>
+    <section class="saved-books-section profile-saved-books">
+      <div class="section-heading">
+        <div><span class="eyebrow">Your reading list</span><h2>Saved for later</h2></div>
+      </div>
+      <div class="saved-book-grid" id="savedBooksGrid"></div>
+    </section>
+  </aside>
+  </section>
+
   <header class="site-header">
     <a class="brand" href="#" aria-label="Dreamora home">
       <span class="brand-mark"><i data-lucide="feather"></i></span>
-      <span>Dreamora</span>
+      <span class="brand-copy"><span>Dreamora</span><small class="brand-byline" data-no-translate>by Kimyean</small></span>
     </a>
 
     <nav class="main-nav" aria-label="Main navigation">
       <button class="nav-link" data-action="story">Write a story or novel</button>
       <button class="nav-link" data-action="script">Write a movie script</button>
       <button class="nav-link active" data-view="store">Read books</button>
-      <button class="nav-link" data-view="library">Publish a novel</button>
+      <button class="nav-link" data-view="library">My Library</button>
     </nav>
 
     <div class="header-actions">
+      <button class="edit-text-button" id="editTextButton" type="button" aria-pressed="false"><i data-lucide="pencil"></i><span>Edit text</span></button>
       <button class="icon-button" id="searchButton" aria-label="Search"><i data-lucide="search"></i></button>
-      <button class="icon-button cart-button" id="cartButton" aria-label="Shopping cart">
-        <i data-lucide="shopping-bag"></i>
-        <span class="cart-count" id="cartCount">0</span>
+      <button class="icon-button notification-button" id="notificationsButton" aria-label="Notifications">
+        <i data-lucide="bell"></i><span class="notification-count" id="notificationCount" hidden></span>
       </button>
-      <button class="profile-button" id="profileButton" aria-label="Profile">M</button>
+      <button class="icon-button" id="chatButton" aria-label="Chat">
+        <i data-lucide="message-circle"></i>
+      </button>
+      <button class="profile-button" id="profileButton" aria-label="Open profile">M</button>
     </div>
   </header>
 
@@ -84,7 +162,7 @@
               <span class="eyebrow">Editor's selection</span>
               <h1>Stories that stay<br>with you.</h1>
               <p>A handpicked collection of unforgettable novels for slow evenings and curious minds.</p>
-              <button class="primary-button" id="exploreButton">Explore this week's picks <i data-lucide="arrow-right"></i></button>
+              <button class="primary-button" id="exploreButton"><span>Explore this week's picks</span> <i data-lucide="arrow-right"></i></button>
             </div>
             <div class="featured-art" aria-label="Featured book covers">
               <div class="cover cover-back">
@@ -176,8 +254,12 @@
           <div class="document-toolbar" aria-label="Import, export, and print">
             <button class="document-button" id="importDocumentButton"><i data-lucide="file-up"></i><span>Import .txt / .md</span></button>
             <input id="importDocumentInput" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
+            <button class="document-button" id="addPhotoButton" type="button"><i data-lucide="image-plus"></i><span>Add photo</span></button>
+            <input id="addPhotoInput" type="file" accept="image/*" multiple hidden>
+            <button class="primary-button writer-publish-button" id="publishFromWriterButton" type="button" hidden><i data-lucide="upload"></i><span>Publish a novel</span></button>
             <button class="document-button" id="exportTextButton"><i data-lucide="file-down"></i><span>Export .txt</span></button>
             <button class="document-button" id="exportMarkdownButton"><i data-lucide="file-down"></i><span>Export .md</span></button>
+            <button class="document-button" id="exportWordButton" type="button"><i data-lucide="file-down"></i><span>Export .docx</span></button>
             <button class="document-button" id="printDocumentButton"><i data-lucide="printer"></i><span>Print / Save PDF</span></button>
           </div>
           <div class="screenplay-toolbar" id="screenplayToolbar" aria-label="Screenplay formatting" hidden>
@@ -217,17 +299,55 @@
           </div>
           <article class="paper">
             <input class="chapter-title-input" id="chapterTitleInput" value="Chapter One" aria-label="Chapter title">
-            <textarea id="writingArea" aria-label="Write your story in English or Khmer" lang="en" spellcheck="false">The first light of morning found Mara standing at the edge of the city, where the old tramline disappeared beneath a field of silver grass.
-
-She had kept the letter folded in her coat pocket for three days. It was unsigned, but the smell of rain and cedar on the paper was familiar enough to make her heart begin to race.
-
-Beyond the field, the mountains held their breath.</textarea>
+            <textarea id="writingArea" aria-label="Write your story in English or Khmer" lang="en" spellcheck="false"></textarea>
+            <div class="image-attachments" id="imageAttachments" aria-label="Chapter photos" hidden></div>
           </article>
         </div>
 
         <aside class="writer-tools">
-          <h3>Story Notes</h3>
-          <textarea id="storyNotes" placeholder="Characters, scenes, plot ideas..."></textarea>
+          <div class="writer-tools-tabs" role="tablist" aria-label="Writer tools">
+            <button class="writer-tools-tab active" type="button" role="tab" aria-selected="true" data-writer-tool="notes">Story Notes</button>
+            <button class="writer-tools-tab" id="moviePlannerTab" type="button" role="tab" aria-selected="false" data-writer-tool="planner" hidden>Movie Planner</button>
+          </div>
+          <section class="writer-tool-panel" id="storyNotesPanel">
+            <h3>Story Notes</h3>
+            <textarea id="storyNotes" placeholder="Characters, scenes, plot ideas..."></textarea>
+          </section>
+          <section class="writer-tool-panel" id="moviePlannerPanel" hidden>
+            <h3>Movie Planner</h3>
+            <p class="planner-description">Brainstorm your film, draft a prompt, or plan its structure.</p>
+            <div class="planner-tabs" role="tablist" aria-label="Movie planner sections">
+              <button class="planner-tab active" type="button" role="tab" aria-selected="true" data-planner-tab="brainstorm">Brainstorm</button>
+              <button class="planner-tab" type="button" role="tab" aria-selected="false" data-planner-tab="prompt">Movie Prompt</button>
+              <button class="planner-tab" type="button" role="tab" aria-selected="false" data-planner-tab="structure">Structure</button>
+              <button class="planner-tab" type="button" role="tab" aria-selected="false" data-planner-tab="draft">Story Draft</button>
+            </div>
+            <div class="planner-panel" data-planner-panel="brainstorm">
+              <label for="movieBrainstorm">Ideas and story beats</label>
+              <textarea id="movieBrainstorm" placeholder="Characters, scenes, twists, and ideas..."></textarea>
+            </div>
+            <div class="planner-panel" data-planner-panel="prompt" hidden>
+              <label for="moviePrompt">Movie prompt</label>
+              <textarea id="moviePrompt" placeholder="Describe the movie you want to write..."></textarea>
+            </div>
+            <div class="planner-panel" data-planner-panel="structure" hidden>
+              <label for="movieStructure">Story structure</label>
+              <select id="movieStructure">
+                <option value="three-act">Three-act structure</option>
+                <option value="five-act">Five-act structure</option>
+              </select>
+              <p class="planner-description" id="movieStructureSummary">Setup, confrontation, and resolution.</p>
+              <button class="document-button" id="insertMovieStructure" type="button"><i data-lucide="list-plus"></i><span>Insert structure into script</span></button>
+            </div>
+            <div class="planner-panel" data-planner-panel="draft" hidden>
+              <p class="planner-description">Draft a story from your prompt, notes, and selected structure. Review it before adding it to your screenplay.</p>
+              <button class="document-button" id="generateMovieStoryButton" type="button"><i data-lucide="sparkles"></i><span>Generate story draft</span></button>
+              <p class="planner-status" id="movieStoryStatus" role="status" aria-live="polite"></p>
+              <label for="movieStoryDraft">Story draft</label>
+              <textarea id="movieStoryDraft" placeholder="Your story draft will appear here..."></textarea>
+              <button class="document-button" id="insertMovieStoryDraftButton" type="button" disabled><i data-lucide="file-plus-2"></i><span>Insert into screenplay</span></button>
+            </div>
+          </section>
           <div class="word-count"><span id="wordCount">80</span><small>words</small></div>
         </aside>
       </div>
@@ -241,17 +361,91 @@ Beyond the field, the mountains held their breath.</textarea>
         <div class="library-grid" id="libraryGrid">
           <button class="library-empty" id="libraryWriteButton"><i data-lucide="plus"></i><strong>Write a new book</strong><span>Start a manuscript</span></button>
         </div>
-        <button class="primary-button publish-button" id="publishNovelButton"><i data-lucide="upload"></i> Publish a novel</button>
+        <button class="primary-button publish-button" id="publishNovelButton"><i data-lucide="upload"></i><span>Publish a novel</span></button>
+      </div>
+    </section>
+
+    <section class="view" id="notificationsView">
+      <div class="notifications-shell">
+        <header class="notifications-header">
+          <div><span class="eyebrow" data-no-edit>Your activity</span><h1 data-no-edit>Notifications</h1></div>
+          <button type="button" class="profile-action" id="markNotificationsRead" hidden>Mark all as read</button>
+        </header>
+        <div class="notifications-list" id="notificationsList"></div>
+      </div>
+    </section>
+
+    <section class="view" id="chatView">
+      <div class="chat-shell">
+        <header class="chat-page-header">
+          <div><span class="eyebrow">Talk with other writers</span><h1>Chat</h1></div>
+          <div class="chat-session-actions" id="chatSessionActions" hidden>
+            <span id="chatCurrentUser" data-no-translate></span>
+            <button class="profile-action" id="chatLogoutButton" type="button">Switch account</button>
+          </div>
+        </header>
+        <p class="chat-notice" id="chatSetupNotice" role="status" hidden></p>
+
+        <section class="chat-auth-panel" id="chatAuthPanel" hidden>
+          <h2>Log in to use Chat</h2>
+          <p>Use your Dreamora account. Chats are saved only in this browser.</p>
+          <div class="chat-local-auth-actions">
+            <button class="primary-button" id="chatWebsiteLoginButton" type="button">Log in</button>
+            <button class="chat-secondary-button" id="chatWebsiteSignupButton" type="button">Create an account</button>
+          </div>
+          <p class="chat-status" id="chatAuthMessage" role="status"></p>
+        </section>
+
+        <section class="chat-app" id="chatAppPanel" hidden>
+          <aside class="chat-sidebar">
+            <div class="chat-sidebar-header">
+              <h2>Your chats</h2>
+              <div>
+                <button class="chat-secondary-button" id="newDirectChatButton" type="button">New chat</button>
+                <button class="chat-secondary-button" id="newGroupChatButton" type="button">Create group</button>
+              </div>
+            </div>
+            <form id="directChatForm" class="chat-create-form" hidden>
+              <label for="directChatHandle">Friend's Dreamora name or email</label>
+              <input id="directChatHandle" type="text" maxlength="120" autocomplete="off" required>
+              <small>They need a Dreamora account saved in this browser.</small>
+              <button class="primary-button" type="submit">Start chat</button>
+            </form>
+            <form id="groupChatForm" class="chat-create-form" hidden>
+              <label for="groupChatName">Group name</label>
+              <input id="groupChatName" type="text" maxlength="80" required>
+              <label for="groupChatHandles">Members' Dreamora names or emails</label>
+              <textarea id="groupChatHandles" rows="3" placeholder="Add names or emails separated by commas" required></textarea>
+              <small>Members need Dreamora accounts saved in this browser.</small>
+              <button class="primary-button" type="submit">Create group</button>
+            </form>
+            <p class="chat-status" id="chatListStatus" role="status"></p>
+            <div class="chat-room-list" id="chatRoomList" aria-label="Your chats"></div>
+          </aside>
+          <section class="chat-conversation" aria-label="Conversation">
+            <div class="chat-empty-state" id="chatEmptyState">
+              <i data-lucide="messages-square"></i>
+              <h2>Choose a chat</h2>
+              <p>Start a private chat or create a group with other writers.</p>
+            </div>
+            <div class="chat-active-panel" id="chatActivePanel" hidden>
+              <header class="chat-conversation-header">
+                <button class="chat-secondary-button chat-back-button" id="chatBackButton" type="button">All chats</button>
+                <h2 id="activeChatTitle" data-no-translate></h2>
+              </header>
+              <div class="chat-messages" id="chatMessages" role="log" aria-live="polite"></div>
+              <p class="chat-status" id="chatSendStatus" role="status"></p>
+              <form class="chat-message-form" id="chatMessageForm">
+                <textarea id="chatMessageInput" rows="2" maxlength="2000" placeholder="Write a message..." required></textarea>
+                <button class="primary-button" type="submit"><i data-lucide="send"></i><span>Send</span></button>
+              </form>
+            </div>
+          </section>
+        </section>
       </div>
     </section>
   </main>
 
-  <div class="cart-drawer" id="cartDrawer" aria-hidden="true">
-    <div class="cart-header"><h2>Your Cart</h2><button class="icon-button" id="closeCart" aria-label="Close cart"><i data-lucide="x"></i></button></div>
-    <div class="cart-items" id="cartItems"><p class="empty-cart">Your cart is empty.</p></div>
-    <div class="cart-footer"><div><span>Total</span><strong id="cartTotal">$0.00</strong></div><button class="primary-button" id="checkoutButton">Checkout <i data-lucide="arrow-right"></i></button></div>
-  </div>
-  <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <div class="toast" id="toast" role="status"></div>
 </body>
 </html>
