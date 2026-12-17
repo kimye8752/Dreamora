@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dreamora - Books & Writing</title>
+  <meta name="description" content="Discover remarkable books and write your next novel at Dreamora.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="auth-overlay" id="authOverlay" aria-hidden="true">
+    <section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <button class="auth-close icon-button" id="closeAuth" aria-label="Close"><i data-lucide="x"></i></button>
+      <div class="auth-brand"><span class="brand-mark"><i data-lucide="feather"></i></span><span>Dreamora</span></div>
+      <h1 id="authTitle">Create your account</h1>
+      <p class="auth-subtitle" id="authSubtitle">Write stories, discover books, and publish your work.</p>
+
+      <div class="auth-tabs" role="tablist" aria-label="Account options">
+        <button class="auth-tab active" id="signupTab" data-auth-tab="signup" role="tab">Sign up</button>
+        <button class="auth-tab" id="loginTab" data-auth-tab="login" role="tab">Log in</button>
+      </div>
+
+      <form class="auth-form" id="signupForm">
+        <label for="signupName">Name</label>
+        <input id="signupName" name="name" type="text" autocomplete="name" placeholder="Your name" required>
+        <label for="signupEmail">Email</label>
+        <input id="signupEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+        <label for="signupPassword">Password</label>
+        <input id="signupPassword" name="password" type="password" autocomplete="new-password" placeholder="At least 6 characters" minlength="6" required>
+        <button class="primary-button auth-submit" type="submit">Create account</button>
+      </form>
+
+      <form class="auth-form" id="loginForm" hidden>
+        <label for="loginEmail">Email</label>
+        <input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Your password" required>
+        <button class="primary-button auth-submit" type="submit">Log in</button>
+      </form>
+      <p class="auth-message" id="authMessage" role="status"></p>
+    </section>
+  </div>
+
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="Dreamora home">
+      <span class="brand-mark"><i data-lucide="feather"></i></span>
+      <span>Dreamora</span>
+    </a>
+
+    <nav class="main-nav" aria-label="Main navigation">
+      <button class="nav-link" data-action="story">Write a story or novel</button>
+      <button class="nav-link" data-action="script">Write a movie script</button>
+      <button class="nav-link active" data-view="store">Read books</button>
+      <button class="nav-link" data-view="library">Publish a novel</button>
+    </nav>
+
+    <div class="header-actions">
+      <button class="icon-button" id="searchButton" aria-label="Search"><i data-lucide="search"></i></button>
+      <button class="icon-button cart-button" id="cartButton" aria-label="Shopping cart">
+        <i data-lucide="shopping-bag"></i>
+        <span class="cart-count" id="cartCount">0</span>
+      </button>
+      <button class="profile-button" id="profileButton" aria-label="Profile">M</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="view active" id="storeView">
+      <div class="store-shell">
+        <div class="store-main">
+          <div class="search-panel" id="searchPanel">
+            <i data-lucide="search"></i>
+            <input id="searchInput" type="search" placeholder="Search by title or author" aria-label="Search books">
+            <button class="icon-button" id="closeSearch" aria-label="Close search"><i data-lucide="x"></i></button>
+          </div>
+
+          <section class="featured-section">
+            <div class="featured-copy">
+              <span class="eyebrow">Editor's selection</span>
+              <h1>Stories that stay<br>with you.</h1>
+              <p>A handpicked collection of unforgettable novels for slow evenings and curious minds.</p>
+              <button class="primary-button" id="exploreButton">Explore this week's picks <i data-lucide="arrow-right"></i></button>
+            </div>
+            <div class="featured-art" aria-label="Featured book covers">
+              <div class="cover cover-back">
+                <img src="https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=600&q=85" alt="The Glass Orchard book">
+              </div>
+              <div class="cover cover-front">
+                <img src="https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&w=700&q=85" alt="Where the Light Begins book">
+                <div class="cover-label">
+                  <span>ELENA MORROW</span>
+                  <strong>Where the<br>Light Begins</strong>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="catalog-section">
+            <div class="section-heading">
+              <div>
+                <span class="eyebrow">Curated for you</span>
+                <h2>Popular this week</h2>
+              </div>
+              <div class="category-tabs" role="tablist" aria-label="Book categories">
+                <button class="category-tab active" data-category="All">All</button>
+                <button class="category-tab" data-category="Fiction">Fiction</button>
+                <button class="category-tab" data-category="Romance">Romance</button>
+                <button class="category-tab" data-category="Mystery">Mystery</button>
+              </div>
+            </div>
+
+            <div class="book-grid" id="bookGrid"></div>
+          </section>
+        </div>
+
+        <aside class="reading-panel">
+          <div class="reading-heading">
+            <div>
+              <span class="eyebrow">Continue reading</span>
+              <h2>Your shelf</h2>
+            </div>
+            <button class="icon-button" aria-label="More shelf options"><i data-lucide="ellipsis"></i></button>
+          </div>
+
+          <article class="current-read">
+            <img src="https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=500&q=85" alt="The Silent Map cover">
+            <div>
+              <h3>The Silent Map</h3>
+              <p>Julian Vale</p>
+              <div class="progress-track"><div class="progress-fill" style="width: 68%"></div></div>
+              <span>68% complete</span>
+            </div>
+          </article>
+
+          <button class="read-button" id="continueReading">Continue reading <i data-lucide="book-open"></i></button>
+
+          <div class="recommendation">
+            <span class="eyebrow">Because you liked mysteries</span>
+            <div class="mini-book">
+              <img src="https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=300&q=85" alt="Midnight Library cover">
+              <div><h3>The Midnight Library</h3><p>Nora Elan</p></div>
+            </div>
+          </div>
+
+          <div class="writing-card">
+            <span class="writing-icon"><i data-lucide="pen-line"></i></span>
+            <div><strong>Start a new story</strong><p>Turn an idea into a manuscript.</p></div>
+            <button class="icon-button" id="newStoryButton" aria-label="Start a new story"><i data-lucide="arrow-up-right"></i></button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="view" id="writerView">
+      <div class="writer-shell">
+        <aside class="chapter-sidebar">
+          <button class="back-to-store" id="backToStore"><i data-lucide="arrow-left"></i> Library</button>
+          <div class="manuscript-title">
+            <span>MANUSCRIPT</span>
+            <h2 id="manuscriptTitle">Untitled Novel</h2>
+          </div>
+          <div class="chapter-list" id="chapterList">
+            <button class="chapter active" data-chapter="1"><span>01</span><div><strong>Chapter One</strong><small>Draft</small></div></button>
+            <button class="chapter" data-chapter="2"><span>02</span><div><strong>Chapter Two</strong><small>Blank</small></div></button>
+            <button class="chapter" data-chapter="3"><span>03</span><div><strong>Chapter Three</strong><small>Blank</small></div></button>
+          </div>
+          <button class="add-chapter" id="addChapter"><i data-lucide="plus"></i> Add chapter</button>
+        </aside>
+
+        <div class="editor">
+          <div class="document-toolbar" aria-label="Import, export, and print">
+            <button class="document-button" id="importDocumentButton"><i data-lucide="file-up"></i><span>Import .txt / .md</span></button>
+            <input id="importDocumentInput" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
+            <button class="document-button" id="exportTextButton"><i data-lucide="file-down"></i><span>Export .txt</span></button>
+            <button class="document-button" id="exportMarkdownButton"><i data-lucide="file-down"></i><span>Export .md</span></button>
+            <button class="document-button" id="printDocumentButton"><i data-lucide="printer"></i><span>Print / Save PDF</span></button>
+          </div>
+          <div class="screenplay-toolbar" id="screenplayToolbar" aria-label="Screenplay formatting" hidden>
+            <button class="screenplay-button" data-screenplay="scene"><i data-lucide="clapperboard"></i><span>Scene</span></button>
+            <button class="screenplay-button" data-screenplay="action"><i data-lucide="zap"></i><span>Action</span></button>
+            <button class="screenplay-button" data-screenplay="character"><i data-lucide="user-round"></i><span>Character</span></button>
+            <button class="screenplay-button" data-screenplay="parenthetical"><i data-lucide="text-cursor-input"></i><span>Parenthetical</span></button>
+            <button class="screenplay-button" data-screenplay="dialogue"><i data-lucide="message-square-text"></i><span>Dialogue</span></button>
+            <button class="screenplay-button" data-screenplay="transition"><i data-lucide="arrow-right-left"></i><span>Transition</span></button>
+            <button class="screenplay-button" data-screenplay="shot"><i data-lucide="camera"></i><span>Shot</span></button>
+            <button class="screenplay-button" data-screenplay="lyrics"><i data-lucide="music-2"></i><span>Lyrics</span></button>
+            <button class="screenplay-button" data-screenplay="image"><i data-lucide="image"></i><span>Image</span></button>
+            <button class="screenplay-button" data-screenplay="sequence"><i data-lucide="list-ordered"></i><span>Sequence</span></button>
+            <button class="screenplay-button" data-screenplay="dual-dialogue"><i data-lucide="messages-square"></i><span>Dual Dialogue</span></button>
+            <button class="screenplay-button" data-screenplay="outline"><i data-lucide="list-tree"></i><span>Outline</span></button>
+            <button class="screenplay-button" id="newActButton"><i data-lucide="layers-2"></i><span>New Act</span></button>
+            <button class="screenplay-button" data-screenplay="end-act"><i data-lucide="flag"></i><span>End Act</span></button>
+          </div>
+          <section class="screenplay-title-page" id="screenplayTitlePage" aria-label="Screenplay title page" hidden>
+            <p class="title-page-label">SCREENPLAY TITLE PAGE</p>
+            <label for="screenplayTitle">Title</label>
+            <input id="screenplayTitle" type="text" placeholder="Screenplay title" lang="en" autocomplete="off">
+            <label for="screenplayAuthor">Written by</label>
+            <input id="screenplayAuthor" type="text" placeholder="Author name" lang="en" autocomplete="name">
+            <label for="screenplayDate">Date</label>
+            <input id="screenplayDate" type="date">
+          </section>
+          <div class="editor-toolbar">
+            <div class="story-toolbar" id="storyToolbar">
+              <button class="toolbar-button" id="boldButton" aria-label="Bold"><strong>B</strong></button>
+              <button class="toolbar-button" id="italicButton" aria-label="Italic"><em>I</em></button>
+              <span class="toolbar-divider"></span>
+              <button class="toolbar-button" id="headingButton" aria-label="Heading">H</button>
+              <button class="toolbar-button" id="quoteButton" aria-label="Quote"><i data-lucide="quote"></i></button>
+            </div>
+            <span class="save-status" id="saveStatus"><i data-lucide="check"></i> Saved</span>
+          </div>
+          <article class="paper">
+            <input class="chapter-title-input" id="chapterTitleInput" value="Chapter One" aria-label="Chapter title">
+            <textarea id="writingArea" aria-label="Write your story in English or Khmer" lang="en" spellcheck="false">The first light of morning found Mara standing at the edge of the city, where the old tramline disappeared beneath a field of silver grass.
+
+She had kept the letter folded in her coat pocket for three days. It was unsigned, but the smell of rain and cedar on the paper was familiar enough to make her heart begin to race.
+
+Beyond the field, the mountains held their breath.</textarea>
+          </article>
+        </div>
+
+        <aside class="writer-tools">
+          <h3>Story Notes</h3>
+          <textarea id="storyNotes" placeholder="Characters, scenes, plot ideas..."></textarea>
+          <div class="word-count"><span id="wordCount">80</span><small>words</small></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="view" id="libraryView">
+      <div class="library-shell">
+        <div class="section-heading">
+          <div><span class="eyebrow">Personal collection</span><h1>My Library</h1></div>
+        </div>
+        <div class="library-grid" id="libraryGrid">
+          <button class="library-empty" id="libraryWriteButton"><i data-lucide="plus"></i><strong>Write a new book</strong><span>Start a manuscript</span></button>
+        </div>
+        <button class="primary-button publish-button" id="publishNovelButton"><i data-lucide="upload"></i> Publish a novel</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="cart-drawer" id="cartDrawer" aria-hidden="true">
+    <div class="cart-header"><h2>Your Cart</h2><button class="icon-button" id="closeCart" aria-label="Close cart"><i data-lucide="x"></i></button></div>
+    <div class="cart-items" id="cartItems"><p class="empty-cart">Your cart is empty.</p></div>
+    <div class="cart-footer"><div><span>Total</span><strong id="cartTotal">$0.00</strong></div><button class="primary-button" id="checkoutButton">Checkout <i data-lucide="arrow-right"></i></button></div>
+  </div>
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>
