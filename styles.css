@@ -24,6 +24,7 @@ button { cursor: pointer; }
 .auth-brand { display: flex; align-items: center; gap: 9px; font-family: "Newsreader", serif; font-size: 21px; font-weight: 600; }
 .auth-modal h1 { margin: 28px 0 8px; font-family: "Newsreader", serif; font-size: 38px; line-height: 1; }
 .auth-subtitle { margin: 0 0 22px; color: var(--muted); font-size: 13px; }
+.auth-security-notice { margin: -12px 0 18px; padding: 10px 12px; border: 1px solid var(--line); background: var(--cream); color: var(--ink); font-size: 12px; line-height: 1.5; }
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
 .auth-tab { height: 42px; border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; border-bottom: 2px solid transparent; }
 .auth-tab.active { color: var(--ink); border-bottom-color: var(--green); }
@@ -293,6 +294,8 @@ button { cursor: pointer; }
 .screenplay-button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: white; color: var(--ink); padding: 7px 9px; font-size: 10px; font-weight: 600; }
 .screenplay-button svg { width: 14px; height: 14px; }
 .screenplay-button:hover { border-color: var(--green); color: var(--green); }
+.script-language-toggle { margin-left: auto; min-width: 74px; justify-content: center; font-family: "Noto Sans Khmer", "Battambang", "Hanuman", sans-serif; }
+.script-language-toggle.active { border-color: var(--green); background: var(--green-light); color: var(--ink); }
 .toolbar-button { width: 34px; height: 34px; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; }
 .toolbar-button:hover { color: var(--ink); background: #e9e8e1; }
 .toolbar-button svg { width: 15px; }
@@ -302,6 +305,11 @@ button { cursor: pointer; }
 .paper { width: min(720px, calc(100% - 80px)); min-height: calc(100% - 54px); margin: 0 auto; background: white; border-left: 1px solid #e5e3dc; border-right: 1px solid #e5e3dc; padding: 54px 70px 90px; }
 .chapter-title-input { width: 100%; border: 0; outline: 0; margin: 0 0 20px; color: var(--ink); background: transparent; font-family: "Newsreader", "Noto Sans Khmer", "Khmer OS System", "Leelawadee UI", sans-serif; font-size: 38px; font-weight: 600; }
 #writingArea { width: 100%; min-height: 480px; overflow: hidden; resize: none; border: 0; outline: 0; color: #3a4641; background: transparent; font-family: "Newsreader", "Noto Sans Khmer", "Khmer OS System", "Leelawadee UI", sans-serif; font-size: 19px; line-height: 1.75; }
+.writer-shell.script-mode #writingArea { font-family: "Courier Prime", "Courier New", "Battambang", "Noto Sans Khmer", monospace; font-size: 16px; line-height: 1.8; padding-bottom: 18px; overflow-wrap: anywhere; }
+.writer-shell.script-mode #writingArea[lang="km"] { font-family: "Courier Prime", "Courier New", "Battambang", "Noto Sans Khmer", monospace; line-height: 1.8; }
+.character-autocomplete { position: absolute; z-index: 12; max-width: 280px; border: 1px solid var(--line); background: white; box-shadow: 0 8px 22px rgba(99,57,74,.14); }
+.character-autocomplete button { width: 100%; border: 0; background: transparent; padding: 8px 10px; color: var(--ink); text-align: left; font-family: "Courier Prime", "Courier New", "Battambang", "Noto Sans Khmer", monospace; }
+.character-autocomplete button:hover, .character-autocomplete button.active { background: var(--green-light); }
 .image-attachments { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 24px; }
 .image-attachments[hidden] { display: none; }
 .image-attachment { min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--paper); cursor: grab; }

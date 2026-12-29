@@ -7,7 +7,7 @@
   <meta name="description" content="Discover remarkable books and write your next novel at Dreamora by Kimyean.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Courier+Prime:wght@400;700&family=DM+Sans:wght@400;500;600;700&family=Hanuman:wght@400;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
   <script src="script.js" defer></script>
@@ -22,6 +22,7 @@
       </div>
       <h1 id="authTitle">Create your account</h1>
       <p class="auth-subtitle" id="authSubtitle">Write stories, discover books, and publish your work.</p>
+      <p class="auth-security-notice">Local demo accounts only—not secure authentication. Do not reuse passwords or store sensitive information here.</p>
 
       <div class="auth-tabs" role="tablist" aria-label="Account options">
         <button class="auth-tab active" id="signupTab" data-auth-tab="signup" role="tab">Sign up</button>
@@ -34,7 +35,7 @@
         <label for="signupEmail">Email</label>
         <input id="signupEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
         <label for="signupPassword">Password</label>
-        <input id="signupPassword" name="password" type="password" autocomplete="new-password" placeholder="At least 6 characters" minlength="6" required>
+        <input id="signupPassword" name="password" type="password" autocomplete="new-password" placeholder="At least 12 characters" minlength="12" required>
         <button class="primary-button auth-submit" type="submit">Create account</button>
       </form>
 
@@ -135,7 +136,6 @@
     </nav>
 
     <div class="header-actions">
-      <button class="edit-text-button" id="editTextButton" type="button" aria-pressed="false"><i data-lucide="pencil"></i><span>Edit text</span></button>
       <button class="icon-button" id="searchButton" aria-label="Search"><i data-lucide="search"></i></button>
       <button class="icon-button notification-button" id="notificationsButton" aria-label="Notifications">
         <i data-lucide="bell"></i><span class="notification-count" id="notificationCount" hidden></span>
@@ -260,10 +260,10 @@
             <button class="document-button" id="exportTextButton"><i data-lucide="file-down"></i><span>Export .txt</span></button>
             <button class="document-button" id="exportMarkdownButton"><i data-lucide="file-down"></i><span>Export .md</span></button>
             <button class="document-button" id="exportWordButton" type="button"><i data-lucide="file-down"></i><span>Export .docx</span></button>
-            <button class="document-button" id="printDocumentButton"><i data-lucide="printer"></i><span>Print / Save PDF</span></button>
+            <button class="document-button" id="printDocumentButton"><i data-lucide="printer"></i><span>Export PDF</span></button>
           </div>
           <div class="screenplay-toolbar" id="screenplayToolbar" aria-label="Screenplay formatting" hidden>
-            <button class="screenplay-button" data-screenplay="scene"><i data-lucide="clapperboard"></i><span>Scene</span></button>
+            <button class="screenplay-button" data-screenplay="scene"><i data-lucide="clapperboard"></i><span>Scene Heading</span></button>
             <button class="screenplay-button" data-screenplay="action"><i data-lucide="zap"></i><span>Action</span></button>
             <button class="screenplay-button" data-screenplay="character"><i data-lucide="user-round"></i><span>Character</span></button>
             <button class="screenplay-button" data-screenplay="parenthetical"><i data-lucide="text-cursor-input"></i><span>Parenthetical</span></button>
@@ -277,6 +277,7 @@
             <button class="screenplay-button" data-screenplay="outline"><i data-lucide="list-tree"></i><span>Outline</span></button>
             <button class="screenplay-button" id="newActButton"><i data-lucide="layers-2"></i><span>New Act</span></button>
             <button class="screenplay-button" data-screenplay="end-act"><i data-lucide="flag"></i><span>End Act</span></button>
+            <button class="screenplay-button script-language-toggle" id="scriptLanguageToggle" type="button" aria-label="Switch editor language">EN | ខ្មែរ</button>
           </div>
           <section class="screenplay-title-page" id="screenplayTitlePage" aria-label="Screenplay title page" hidden>
             <p class="title-page-label">SCREENPLAY TITLE PAGE</p>
@@ -300,6 +301,7 @@
           <article class="paper">
             <input class="chapter-title-input" id="chapterTitleInput" value="Chapter One" aria-label="Chapter title">
             <textarea id="writingArea" aria-label="Write your story in English or Khmer" lang="en" spellcheck="false"></textarea>
+            <div class="character-autocomplete" id="characterAutocomplete" hidden></div>
             <div class="image-attachments" id="imageAttachments" aria-label="Chapter photos" hidden></div>
           </article>
         </div>

@@ -19,6 +19,10 @@ function Send-Response {
   $Context.Response.ContentLength64 = $Body.Length
   $Context.Response.Headers["Cache-Control"] = "no-store"
   $Context.Response.Headers["X-Content-Type-Options"] = "nosniff"
+  $Context.Response.Headers["X-Frame-Options"] = "DENY"
+  $Context.Response.Headers["Referrer-Policy"] = "no-referrer"
+  $Context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+  $Context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://images.unsplash.com; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
   if ($Body.Length -gt 0) {
     $Context.Response.OutputStream.Write($Body, 0, $Body.Length)
   }
@@ -48,6 +52,11 @@ function Handle-Request {
 
   $request = $Context.Request
   $path = $request.Url.AbsolutePath
+
+  if ($request.Headers["Host"] -ne "127.0.0.1:$port") {
+    Send-JsonResponse -Context $Context -StatusCode 403 -Payload @{ error = "Request host is not allowed." }
+    return
+  }
 
   if ($request.HttpMethod -eq "GET") {
     $staticFiles = @{

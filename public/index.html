@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5fb">
+  <title>Verify your email</title>
+  <link rel="stylesheet" href="/verification-style.css">
+  <script src="/verification-script.js" defer></script>
+</head>
+<body>
+  <main class="page-shell">
+    <section class="verification-card" aria-labelledby="pageTitle">
+      <a class="brand" href="/" aria-label="Dreamora home">
+        <span class="brand-mark" aria-hidden="true">D</span>
+        <span>Dreamora</span>
+      </a>
+
+      <div class="step-indicator" aria-hidden="true">
+        <span class="step-dot active" id="emailStepDot"></span>
+        <span class="step-line"></span>
+        <span class="step-dot" id="codeStepDot"></span>
+      </div>
+
+      <section id="emailStep">
+        <div class="illustration" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <rect x="6" y="11" width="36" height="26" rx="6" stroke="currentColor" stroke-width="2.5"/>
+            <path d="m9 15 15 12 15-12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <p class="eyebrow">Email verification</p>
+        <h1 id="pageTitle">Let’s make sure it’s you</h1>
+        <p class="description">Enter your email address and we’ll send you a one-time verification code.</p>
+
+        <form id="emailForm" novalidate>
+          <label for="emailInput">Email address</label>
+          <input id="emailInput" name="email" type="email" autocomplete="email" placeholder="you@gmail.com" maxlength="254" required>
+          <button class="primary-button" id="sendButton" type="submit">
+            <span class="button-label">Send code</span>
+            <span class="button-spinner" aria-hidden="true"></span>
+          </button>
+        </form>
+      </section>
+
+      <section id="codeStep" hidden>
+        <div class="illustration code-illustration" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <rect x="8" y="5" width="32" height="38" rx="8" stroke="currentColor" stroke-width="2.5"/>
+            <path d="M17 15h14M17 22h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="18" cy="31" r="1.5" fill="currentColor"/>
+            <circle cx="24" cy="31" r="1.5" fill="currentColor"/>
+            <circle cx="30" cy="31" r="1.5" fill="currentColor"/>
+          </svg>
+        </div>
+        <p class="eyebrow">Check your inbox</p>
+        <h1 id="codeHeading">Your code is on its way</h1>
+        <p class="description">We sent a 6-digit code to <strong id="sentToEmail"></strong>. It expires in 5 minutes.</p>
+
+        <form id="codeForm" novalidate>
+          <label for="codeInput">Verification code</label>
+          <input id="codeInput" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="6" pattern="[0-9]{6}" required>
+          <button class="primary-button" id="verifyButton" type="submit">
+            <span class="button-label">Verify code</span>
+            <span class="button-spinner" aria-hidden="true"></span>
+          </button>
+        </form>
+        <div class="secondary-actions">
+          <button class="text-button" id="changeEmailButton" type="button">Change email</button>
+          <button class="text-button resend-button" id="resendButton" type="button">
+            <span id="resendLabel">Resend code</span>
+            <span class="button-spinner" aria-hidden="true"></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="success-panel" id="successStep" hidden aria-live="polite">
+        <div class="success-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3"/>
+            <path d="m15 24 6 6 12-13" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <p class="eyebrow">All set</p>
+        <h1>Email verified</h1>
+        <p class="description">Your email address <strong id="verifiedEmail"></strong> has been verified successfully.</p>
+        <button class="primary-button" id="restartButton" type="button">Verify another email</button>
+      </section>
+
+      <p class="status-message" id="statusMessage" role="status" aria-live="polite"></p>
+      <p class="privacy-note">Your verification code is private. Never share it with anyone.</p>
+    </section>
+    <footer>Secure email verification <span aria-hidden="true">·</span> Codes expire after 5 minutes</footer>
+  </main>
+</body>
+</html>

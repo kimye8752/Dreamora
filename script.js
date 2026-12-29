@@ -7,9 +7,11 @@ const sectionTitles = new Map();
 const sectionImages = new Map();
 const publishedBooksKey = "dreamoraPublishedBooks";
 const localChatsKey = "dreamoraLocalChats";
+const scriptDraftStorageKey = "dreamoraScriptDraft";
 const moviePlannerStoragePrefix = "dreamoraMoviePlanner:";
 const savedBooksStoragePrefix = "dreamoraSavedBooks:";
 const profileChangeInterval = 7 * 24 * 60 * 60 * 1000;
+const passwordHashIterations = 310000;
 const openCommentBookIds = new Set();
 const openReplyCommentIds = new Set();
 let activeConnectionList = "followers";
@@ -18,6 +20,64 @@ let pendingProfilePhoto = null;
 let chatUser = null;
 let chatRooms = [];
 let activeChatRoom = null;
+
+function supportsSecurePasswordStorage() {
+  return Boolean(window.isSecureContext && window.crypto?.subtle && window.crypto?.getRandomValues);
+}
+
+function encodeBase64(bytes) {
+  return btoa(String.fromCharCode(...bytes));
+}
+
+async function derivePasswordHash(password, salt) {
+  const key = await window.crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const bits = await window.crypto.subtle.deriveBits({
+    name: "PBKDF2",
+    salt,
+    iterations: passwordHashIterations,
+    hash: "SHA-256"
+  }, key, 256);
+  return encodeBase64(new Uint8Array(bits));
+}
+
+async function createPasswordCredentials(password) {
+  const salt = window.crypto.getRandomValues(new Uint8Array(16));
+  return {
+    passwordHash: await derivePasswordHash(password, salt),
+    passwordSalt: encodeBase64(salt),
+    passwordVersion: 1
+  };
+}
+
+function constantTimeEqual(left, right) {
+  if (left.length !== right.length) return false;
+  let difference = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  }
+  return difference === 0;
+}
+
+async function verifyAccountPassword(account, password) {
+  if (account.passwordVersion === 1) {
+    if (typeof account.passwordHash !== "string" || typeof account.passwordSalt !== "string") return false;
+    const salt = Uint8Array.from(atob(account.passwordSalt), character => character.charCodeAt(0));
+    if (salt.length !== 16) return false;
+    const candidateHash = await derivePasswordHash(password, salt);
+    return constantTimeEqual(candidateHash, account.passwordHash);
+  }
+  return !("passwordVersion" in account) &&
+    !("passwordHash" in account) &&
+    !("passwordSalt" in account) &&
+    typeof account.password === "string" &&
+    account.password === password;
+}
 
 function getPublishedBooks() {
   try {
@@ -206,7 +266,7 @@ function renderNotifications() {
       ${item.read ? "" : '<span class="notification-unread-dot" aria-label="Unread"></span>'}
     </button>
   `).join("");
-  lucide.createIcons();
+  window.lucide?.createIcons?.();
   translatePage(currentLanguage);
 }
 
@@ -312,7 +372,7 @@ function renderSavedBooks() {
       </div>
     </article>
   `).join("");
-  lucide.createIcons();
+  window.lucide?.createIcons?.();
   translatePage(currentLanguage);
 }
 
@@ -545,7 +605,7 @@ function renderSectionImages() {
     figure.append(preview, caption);
     container.appendChild(figure);
   });
-  lucide.createIcons();
+  window.lucide?.createIcons?.();
   translatePage(currentLanguage);
 }
 
@@ -763,7 +823,15 @@ function configureWritingMode(mode) {
     chapter.querySelector("strong").textContent = sectionTitle(index);
   });
 
-  const activeChapter = document.querySelector(".chapter.active");
+  let activeChapter = document.querySelector(".chapter.active");
+  if (mode === "script") {
+    const savedChapter = document.querySelector(`.chapter[data-chapter="${activeSection}"]`);
+    if (savedChapter) {
+      document.querySelectorAll(".chapter").forEach(chapter => chapter.classList.remove("active"));
+      savedChapter.classList.add("active");
+      activeChapter = savedChapter;
+    }
+  }
   if (activeChapter) {
     activeSection = Number(activeChapter.dataset.chapter);
     document.getElementById("chapterTitleInput").value = sectionTitle(activeSection);
@@ -772,14 +840,53 @@ function configureWritingMode(mode) {
   }
   renderSectionImages();
   updateWriterToolVisibility();
-  if (mode === "script") loadMoviePlanner();
-  lucide.createIcons();
+  if (mode === "script") {
+    loadScriptDrafts();
+    loadMoviePlanner();
+  }
+  window.lucide?.createIcons?.();
   translatePage(currentLanguage);
 }
 
 function saveActiveSection() {
   const area = document.getElementById("writingArea");
   if (area) sectionDrafts.set(`${writingMode}:${activeSection}`, area.value);
+}
+
+function saveScriptDrafts() {
+  if (writingMode !== "script") return;
+  saveActiveSection();
+  const sections = [...document.querySelectorAll(".chapter")].map(chapter => ({
+    number: Number(chapter.dataset.chapter),
+    title: chapter.querySelector("strong").textContent,
+    content: sectionDrafts.get(`script:${chapter.dataset.chapter}`) || ""
+  }));
+  try {
+    localStorage.setItem(scriptDraftStorageKey, JSON.stringify({
+      activeSection,
+      sections
+    }));
+  } catch (error) {
+    console.error("Could not save the Khmer screenplay draft.", error);
+    showToast("Could not save the screenplay draft.");
+  }
+}
+
+function loadScriptDrafts() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(scriptDraftStorageKey) || "null");
+    if (!saved || !Array.isArray(saved.sections)) return;
+    saved.sections.forEach(section => {
+      const number = Number(section.number);
+      if (!Number.isInteger(number)) return;
+      sectionDrafts.set(`script:${number}`, String(section.content || ""));
+      sectionTitles.set(`script:${number}`, String(section.title || sectionTitle(number)));
+    });
+    const active = Number(saved.activeSection);
+    if (Number.isInteger(active)) activeSection = active;
+  } catch {
+    localStorage.removeItem(scriptDraftStorageKey);
+  }
 }
 
 function getDocumentSections() {
@@ -1134,7 +1241,7 @@ function applyImportedDocument(text) {
   document.getElementById("writingArea").value = parsed.sections[0].content;
   renderSectionImages();
   updateWordCount();
-  lucide.createIcons();
+  window.lucide?.createIcons?.();
   showToast(`Imported ${parsed.sections.length} ${writingMode === "script" ? "acts" : "chapters"}`);
   translatePage(currentLanguage);
 }
@@ -1147,6 +1254,22 @@ function escapeHtml(text) {
     '"': "&quot;",
     "'": "&#39;"
   })[character]);
+}
+
+function screenplayContentMarkup(content) {
+  const lines = String(content).split(/\r?\n/);
+  const output = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const characterColumns = lines[index].split(/\s{20,}/);
+    const dialogueColumns = lines[index + 1]?.split(/\s{20,}/);
+    if (characterColumns.length === 2 && dialogueColumns?.length === 2) {
+      output.push(`<div class="dual-dialogue"><div>${escapeHtml(characterColumns[0].trim())}<br>${escapeHtml(dialogueColumns[0].trim())}</div><div>${escapeHtml(characterColumns[1].trim())}<br>${escapeHtml(dialogueColumns[1].trim())}</div></div>`);
+      index += 1;
+    } else {
+      output.push(`<div class="screenplay-line">${escapeHtml(lines[index])}</div>`);
+    }
+  }
+  return output.join("");
 }
 
 function printDocument() {
@@ -1178,7 +1301,7 @@ function printDocument() {
   const printableSections = sections.map(section => `
     <section>
       <h2>${escapeHtml(section.title)}</h2>
-      <pre>${escapeHtml(section.content)}</pre>
+      ${writingMode === "script" ? screenplayContentMarkup(section.content) : `<pre>${escapeHtml(section.content)}</pre>`}
     </section>
   `).join("");
   printWindow.onload = () => {
@@ -1186,7 +1309,10 @@ function printDocument() {
     const fontsReady = fontSet
       ? Promise.all([
         fontSet.ready,
-        ...(hasKhmer ? [fontSet.load('12pt "Noto Sans Khmer"', "ខ្មែរ")] : [])
+        ...(hasKhmer ? [
+          fontSet.load('12pt "Noto Sans Khmer"', "ខ្មែរ"),
+          fontSet.load('12pt "Battambang"', "ខ្មែរ")
+        ] : [])
       ])
       : Promise.resolve();
     fontsReady.then(
@@ -1204,18 +1330,20 @@ function printDocument() {
       <head>
         <meta charset="utf-8">
         <title>${escapeHtml(title)}</title>
-        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Courier+Prime:wght@400;700&family=Hanuman:wght@400;700&family=Noto+Sans+Khmer:wght@400;600;700&display=swap" rel="stylesheet">
         <style>
-          body { max-width: 760px; margin: 40px auto; padding: 0 32px; color: #17241f; font: 12pt/1.7 "Noto Sans Khmer", "Khmer OS System", "Leelawadee UI", sans-serif; }
-          h1, h2 { font-family: "Noto Sans Khmer", "Khmer OS System", "Leelawadee UI", sans-serif; }
+          body { max-width: 760px; margin: 40px auto; padding: 0 32px; color: #17241f; font: 12pt/1.8 "Courier Prime", "Courier New", "Battambang", "Noto Sans Khmer", monospace; }
+          h1, h2 { font-family: "Battambang", "Noto Sans Khmer", "Khmer OS System", "Leelawadee UI", sans-serif; }
           h1 { margin-bottom: 36px; font-size: 24pt; }
           section { margin: 0 0 32px; break-inside: auto; }
           .title-page { min-height: 9in; display: grid; place-items: center; text-align: center; break-after: page; page-break-after: always; }
           .title-page h1 { font-size: 24pt; }
           .title-page p { margin-top: 40px; }
           h2 { font-size: 16pt; }
-          pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
-          @media print { body { max-width: none; margin: 0; padding: 0; } }
+          pre, .screenplay-line { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.8; }
+          .dual-dialogue { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; break-inside: avoid; page-break-inside: avoid; }
+          .dual-dialogue > div { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; }
+          @media print { body { max-width: none; margin: 0; padding: 0; font-family: "Courier Prime", "Courier New", "Battambang", "Noto Sans Khmer", monospace; } .dual-dialogue { break-inside: avoid; page-break-inside: avoid; } }
         </style>
       </head>
       <body>${titlePageMarkup}${titlePage ? "" : `<h1>${escapeHtml(title)}</h1>`}${printableSections}</body>
@@ -1285,6 +1413,137 @@ function insertScreenplayBlock(type) {
   updateWordCount();
 }
 
+function khmerCharacter(value) {
+  return /[\u1780-\u17FF]/.test(value);
+}
+
+function isSceneHeadingLine(line) {
+  return /^(?:INT\.?|EXT\.?|INT\/EXT\.?|I\/E\.?|ឈុត|ក្នុង|ក្រៅ|ក្នុង\/ក្រៅ|ក្រៅ\/ក្នុង|ក្នុងឈុត|ក្រៅឈុត)/i.test(line.trim());
+}
+
+function formatSceneHeadingLine(line) {
+  const trimmed = line.trim();
+  return khmerCharacter(trimmed) ? trimmed : trimmed.toUpperCase();
+}
+
+function currentLineInfo(area) {
+  const start = area.value.lastIndexOf("\n", area.selectionStart - 1) + 1;
+  const endIndex = area.value.indexOf("\n", area.selectionStart);
+  const end = endIndex === -1 ? area.value.length : endIndex;
+  return { start, end, text: area.value.slice(start, end) };
+}
+
+function replaceCurrentLine(area, text) {
+  const line = currentLineInfo(area);
+  area.setRangeText(text, line.start, line.end, "end");
+}
+
+function knownCharacterNames(text) {
+  const names = new Set();
+  text.split(/\r?\n/).forEach(line => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.length > 32 || isSceneHeadingLine(trimmed)) return;
+    if (/^[A-Z][A-Z0-9 .'()-]{1,31}$/.test(trimmed) && !/(?:CUT TO|FADE IN|FADE OUT|END OF ACT|SHOT:|SEQUENCE:|OUTLINE)/.test(trimmed)) {
+      names.add(trimmed);
+    } else if (/[\u1780-\u17FF]/.test(trimmed) && !/[.!?,:;]/.test(trimmed) && trimmed.length >= 2) {
+      names.add(trimmed);
+    }
+  });
+  return [...names];
+}
+
+function characterSuggestions(area) {
+  const line = currentLineInfo(area).text.trim();
+  if (line.length < 2) return [];
+  const prefix = line.toLowerCase();
+  return knownCharacterNames(area.value)
+    .filter(name => name.toLowerCase().startsWith(prefix) && name.toLowerCase() !== prefix)
+    .slice(0, 6);
+}
+
+function showCharacterSuggestions(area) {
+  const popup = document.getElementById("characterAutocomplete");
+  if (!popup || writingMode !== "script") return;
+  const suggestions = characterSuggestions(area);
+  popup.replaceChildren();
+  if (!suggestions.length) {
+    popup.hidden = true;
+    return;
+  }
+  suggestions.forEach((name, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = name;
+    button.classList.toggle("active", index === 0);
+    button.addEventListener("mousedown", event => {
+      event.preventDefault();
+      replaceCurrentLine(area, name);
+      popup.hidden = true;
+      area.focus();
+    });
+    popup.appendChild(button);
+  });
+  const rect = area.getBoundingClientRect();
+  popup.style.left = `${Math.max(8, rect.left + 20)}px`;
+  popup.style.top = `${Math.min(window.innerHeight - 180, rect.bottom - 80)}px`;
+  popup.hidden = false;
+}
+
+function acceptCharacterSuggestion(area) {
+  const popup = document.getElementById("characterAutocomplete");
+  const selected = popup?.querySelector("button.active");
+  if (!selected || popup.hidden) return false;
+  replaceCurrentLine(area, selected.textContent);
+  popup.hidden = true;
+  area.focus();
+  return true;
+}
+
+function handleScriptKeydown(event) {
+  if (writingMode !== "script" || event.isComposing) return;
+  const area = document.getElementById("writingArea");
+  const key = event.key.toLowerCase();
+  const shortcutMap = {
+    "1": "scene",
+    "2": "action",
+    "3": "character",
+    "4": "parenthetical",
+    "5": "dialogue",
+    "6": "transition"
+  };
+  if (event.ctrlKey && !event.altKey && shortcutMap[event.key] && !event.shiftKey) {
+    event.preventDefault();
+    insertScreenplayBlock(shortcutMap[event.key]);
+    return;
+  }
+  if (event.ctrlKey && event.shiftKey && key === "d") {
+    event.preventDefault();
+    insertScreenplayBlock("dual-dialogue");
+    return;
+  }
+  if ((event.key === "Enter" || event.key === "Tab") && acceptCharacterSuggestion(area)) {
+    event.preventDefault();
+    return;
+  }
+  if (event.key === "Enter") {
+    const line = currentLineInfo(area).text;
+    if (isSceneHeadingLine(line)) {
+      replaceCurrentLine(area, formatSceneHeadingLine(line));
+    } else if (/^[A-Za-z][A-Za-z0-9 .'()-]{1,31}$/.test(line.trim()) && !isSceneHeadingLine(line)) {
+      const name = line.trim();
+      const indentedCharacter = /^ {20,}[A-Za-z][A-Za-z0-9 .'()-]{1,31}$/.test(line);
+      const known = knownCharacterNames(area.value).some(item => item.toLowerCase() === name.toLowerCase());
+      if (indentedCharacter || known) replaceCurrentLine(area, name.toUpperCase());
+    }
+    return;
+  }
+  if (event.key === "Tab") {
+    event.preventDefault();
+    area.setRangeText("    ", area.selectionStart, area.selectionEnd, "end");
+    area.focus();
+  }
+}
+
 function getAccounts() {
   try {
     return JSON.parse(localStorage.getItem("dreamoraAccounts") || "[]");
@@ -1322,14 +1581,19 @@ function updateTextEditingControl() {
       if (!element.closest(".auth-overlay")) element.contentEditable = "false";
     });
   }
-  lucide.createIcons();
+  window.lucide?.createIcons?.();
   translatePage(currentLanguage);
 }
 
 function getProfileData(account) {
   if (!account) return {};
   const saved = getAccounts().find(item => item.email === account.email);
-  return saved ? { ...account, ...saved } : account;
+  const profile = saved ? { ...account, ...saved } : { ...account };
+  delete profile.password;
+  delete profile.passwordHash;
+  delete profile.passwordSalt;
+  delete profile.passwordVersion;
+  return profile;
 }
 
 function canChangeProfileItem(lastChangedAt) {
@@ -1561,6 +1825,7 @@ const uiTranslations = {
   "No books found": "រកមិនឃើញសៀវភៅទេ",
   "Create your account": "បង្កើតគណនីរបស់អ្នក",
   "Write stories, discover books, and publish your work.": "សរសេររឿង ស្វែងរកសៀវភៅ និងបោះពុម្ពស្នាដៃរបស់អ្នក",
+  "Local demo accounts only—not secure authentication. Do not reuse passwords or store sensitive information here.": "គណនីសាកល្បងក្នុងតំបន់ប៉ុណ្ណោះ—មិនមែនជាការផ្ទៀងផ្ទាត់អត្តសញ្ញាណដែលមានសុវត្ថិភាពទេ។ កុំប្រើពាក្យសម្ងាត់ដដែល ឬរក្សាទុកព័ត៌មានសម្ងាត់នៅទីនេះ។",
   "Account options": "ជម្រើសគណនី",
   "Sign up": "ចុះឈ្មោះ",
   "Log in": "ចូលគណនី",
@@ -1572,7 +1837,10 @@ const uiTranslations = {
   "Password": "ពាក្យសម្ងាត់",
   "Create account": "បង្កើតគណនី",
   "Your name": "ឈ្មោះរបស់អ្នក",
-  "At least 6 characters": "យ៉ាងតិច ៦ តួអក្សរ",
+  "At least 12 characters": "យ៉ាងតិច ១២ តួអក្សរ",
+  "Secure password storage isn't available in this browser. Use HTTPS or http://127.0.0.1.": "កម្មវិធីរុករកនេះមិនគាំទ្រការរក្សាទុកពាក្យសម្ងាត់ដោយសុវត្ថិភាពទេ។ សូមប្រើ HTTPS ឬ http://127.0.0.1។",
+  "Could not save the account. Check available browser storage.": "មិនអាចរក្សាទុកគណនីបានទេ។ សូមពិនិត្យទំហំផ្ទុកក្នុងកម្មវិធីរុករក។",
+  "Could not securely update this account. Please try again.": "មិនអាចធ្វើបច្ចុប្បន្នភាពគណនីនេះដោយសុវត្ថិភាពបានទេ។ សូមព្យាយាមម្តងទៀត។",
   "Your password": "ពាក្យសម្ងាត់របស់អ្នក",
   "Screenplay title": "ចំណងជើងអត្ថបទភាពយន្ត",
   "Author name": "ឈ្មោះអ្នកនិពន្ធ",
@@ -1614,6 +1882,7 @@ const uiTranslations = {
   "Print / Save PDF": "បោះពុម្ព / រក្សាទុកជា PDF",
   "Screenplay formatting": "ទម្រង់អត្ថបទភាពយន្ត",
   "Scene": "ឈុត",
+  "Scene Heading": "ឈុត",
   "Action": "សកម្មភាព",
   "Character": "តួអង្គ",
   "Parenthetical": "សេចក្តីណែនាំក្នុងវង់ក្រចក",
@@ -1627,6 +1896,8 @@ const uiTranslations = {
   "Outline": "គ្រោងរឿង",
   "New Act": "ឈុតថ្មី",
   "End Act": "បញ្ចប់ឈុត",
+  "Export PDF": "នាំចេញ PDF",
+  "Save": "រក្សាទុក",
   "SCREENPLAY TITLE PAGE": "ទំព័រចំណងជើងអត្ថបទភាពយន្ត",
   "Title": "ចំណងជើង",
   "Written by": "និពន្ធដោយ",
@@ -1893,7 +2164,7 @@ function renderBooks(query = "") {
     grid.innerHTML = normalizedQuery
       ? `<div class="published-empty-state"><i data-lucide="search-x"></i><h3>No books found</h3><p>No published books match "${escapeHtml(query.trim())}".</p></div>`
       : '<div class="published-empty-state"><i data-lucide="book-open"></i><h3>No published books yet</h3><p>Books appear here when a writer publishes a novel.</p></div>';
-    lucide.createIcons();
+    window.lucide?.createIcons?.();
     translatePage(currentLanguage);
     return;
   }
@@ -1948,7 +2219,7 @@ function renderBooks(query = "") {
     `;
   }).join("");
 
-  lucide.createIcons();
+  window.lucide?.createIcons?.();
   translatePage(currentLanguage);
 }
 
@@ -2061,7 +2332,7 @@ function renderChatRooms() {
       <span data-no-translate>${escapeHtml(chatRoomTitle(room))}</span>
     </button>
   `).join("");
-  lucide.createIcons();
+  window.lucide?.createIcons?.();
 }
 
 function renderChatMessage(message) {
@@ -2358,7 +2629,7 @@ function setTextEditing(enabled) {
     if (element.closest(".auth-overlay")) return;
     element.contentEditable = enabled ? "true" : "false";
   });
-  lucide.createIcons();
+  window.lucide?.createIcons?.();
   translatePage(currentLanguage);
   showToast(enabled ? "Click text to edit it" : "Finished editing text");
   if (!enabled) saveEditableText();
@@ -2373,12 +2644,13 @@ function updateWordCount() {
   area.style.height = "auto";
   area.style.height = `${Math.max(480, area.scrollHeight)}px`;
   document.getElementById("saveStatus").innerHTML = `<i data-lucide="check"></i> ${translateUiText("Saved")}`;
-  lucide.createIcons();
+  window.lucide?.createIcons?.();
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  lucide.createIcons();
+  window.lucide?.createIcons?.();
   applyLanguage(localStorage.getItem("dreamoraLanguage") || "en");
+  document.getElementById("scriptLanguageToggle").classList.toggle("active", currentLanguage === "km");
   renderBooks();
   renderSavedBooks();
   restoreEditableText();
@@ -2386,10 +2658,13 @@ window.addEventListener("DOMContentLoaded", () => {
   updateWordCount();
   updateNotificationCount();
 
-  document.getElementById("editTextButton").addEventListener("click", event => {
-    const enabled = event.currentTarget.getAttribute("aria-pressed") !== "true";
-    setTextEditing(enabled);
-  });
+  const editTextButton = document.getElementById("editTextButton");
+  if (editTextButton) {
+    editTextButton.addEventListener("click", event => {
+      const enabled = event.currentTarget.getAttribute("aria-pressed") !== "true";
+      setTextEditing(enabled);
+    });
+  }
 
   document.addEventListener("input", event => {
     if (!document.body.classList.contains("site-editing")) return;
@@ -2406,7 +2681,6 @@ window.addEventListener("DOMContentLoaded", () => {
   updateProfile(currentAccount ? getProfileData(currentAccount) : null);
   updateTextEditingControl();
   updateNotificationCount();
-  if (!currentAccount) openAuth("signup");
 
   document.querySelectorAll(".auth-tab").forEach(button => {
     button.addEventListener("click", () => switchAuthTab(button.dataset.authTab));
@@ -2529,7 +2803,6 @@ window.addEventListener("DOMContentLoaded", () => {
     const accounts = getAccounts();
     const accountIndex = accounts.findIndex(account => account.email === session.email);
     const sessionProfile = { ...existingProfile };
-    delete sessionProfile.password;
     const updatedSession = { ...sessionProfile, ...profile };
     try {
       if (accountIndex >= 0) {
@@ -2551,7 +2824,7 @@ window.addEventListener("DOMContentLoaded", () => {
     closeProfile();
   });
 
-  document.getElementById("signupForm").addEventListener("submit", event => {
+  document.getElementById("signupForm").addEventListener("submit", async event => {
     event.preventDefault();
     const name = document.getElementById("signupName").value.trim();
     const email = document.getElementById("signupEmail").value.trim().toLowerCase();
@@ -2564,9 +2837,28 @@ window.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const account = { name, email, password };
+    if (!supportsSecurePasswordStorage()) {
+      message.textContent = translateUiText("Secure password storage isn't available in this browser. Use HTTPS or http://127.0.0.1.");
+      return;
+    }
+
+    let credentials;
+    try {
+      credentials = await createPasswordCredentials(password);
+    } catch (error) {
+      console.error("Could not securely store the new account password.", error);
+      message.textContent = translateUiText("Secure password storage isn't available in this browser. Use HTTPS or http://127.0.0.1.");
+      return;
+    }
+    const account = { name, email, ...credentials };
     accounts.push(account);
-    localStorage.setItem("dreamoraAccounts", JSON.stringify(accounts));
+    try {
+      localStorage.setItem("dreamoraAccounts", JSON.stringify(accounts));
+    } catch (error) {
+      console.error("Could not save the new account.", error);
+      message.textContent = translateUiText("Could not save the account. Check available browser storage.");
+      return;
+    }
     if (!localStorage.getItem("dreamoraOwnerEmail")) {
       localStorage.setItem("dreamoraOwnerEmail", email);
     }
@@ -2580,14 +2872,41 @@ window.addEventListener("DOMContentLoaded", () => {
     showToast(`Welcome to Dreamora, ${name}`);
   });
 
-  document.getElementById("loginForm").addEventListener("submit", event => {
+  document.getElementById("loginForm").addEventListener("submit", async event => {
     event.preventDefault();
     const email = document.getElementById("loginEmail").value.trim().toLowerCase();
     const password = document.getElementById("loginPassword").value;
     const message = document.getElementById("authMessage");
-    const account = getAccounts().find(item => item.email === email && item.password === password);
+    if (!supportsSecurePasswordStorage()) {
+      message.textContent = translateUiText("Secure password storage isn't available in this browser. Use HTTPS or http://127.0.0.1.");
+      return;
+    }
 
-    if (!account) {
+    const accounts = getAccounts();
+    const account = accounts.find(item => item.email === email);
+    let passwordMatches = false;
+    try {
+      if (account) {
+        passwordMatches = await verifyAccountPassword(account, password);
+        if (passwordMatches && account.passwordVersion !== 1) {
+          Object.assign(account, await createPasswordCredentials(password));
+          delete account.password;
+          try {
+            localStorage.setItem("dreamoraAccounts", JSON.stringify(accounts));
+          } catch (error) {
+            console.error("Could not migrate the legacy account password.", error);
+            message.textContent = translateUiText("Could not securely update this account. Please try again.");
+            return;
+          }
+        }
+      }
+    } catch (error) {
+      console.error("Could not verify the account password.", error);
+      message.textContent = translateUiText("Secure password storage isn't available in this browser. Use HTTPS or http://127.0.0.1.");
+      return;
+    }
+
+    if (!account || !passwordMatches) {
       message.textContent = translateUiText("Email or password is incorrect.");
       return;
     }
@@ -2796,6 +3115,20 @@ window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("insertMovieStructure").addEventListener("click", insertMovieStructure);
 
   document.getElementById("writingArea").addEventListener("input", updateWordCount);
+  document.getElementById("writingArea").addEventListener("input", event => {
+    if (writingMode === "script") {
+      saveScriptDrafts();
+      showCharacterSuggestions(event.currentTarget);
+    }
+  });
+  document.getElementById("writingArea").addEventListener("keydown", handleScriptKeydown);
+  document.getElementById("writingArea").addEventListener("compositionend", event => {
+    if (writingMode === "script") showCharacterSuggestions(event.currentTarget);
+  });
+  document.getElementById("scriptLanguageToggle").addEventListener("click", () => {
+    applyLanguage(currentLanguage === "km" ? "en" : "km");
+    document.getElementById("scriptLanguageToggle").classList.toggle("active", currentLanguage === "km");
+  });
   document.getElementById("importDocumentButton").addEventListener("click", () => {
     document.getElementById("importDocumentInput").click();
   });
