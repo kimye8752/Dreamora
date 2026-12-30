@@ -7,7 +7,9 @@ const sectionTitles = new Map();
 const sectionImages = new Map();
 const publishedBooksKey = "dreamoraPublishedBooks";
 const localChatsKey = "dreamoraLocalChats";
+const storyDraftStorageKey = "dreamoraStoryDraft";
 const scriptDraftStorageKey = "dreamoraScriptDraft";
+const storyNotesStorageKey = "dreamoraStoryNotes";
 const moviePlannerStoragePrefix = "dreamoraMoviePlanner:";
 const savedBooksStoragePrefix = "dreamoraSavedBooks:";
 const profileChangeInterval = 7 * 24 * 60 * 60 * 1000;
@@ -818,20 +820,20 @@ function configureWritingMode(mode) {
   document.getElementById("manuscriptTitle").textContent = mode === "script" ? "Untitled Movie Script" : "Untitled Novel";
   document.querySelector("#addChapter").innerHTML = `<i data-lucide="plus"></i> Add ${mode === "script" ? "act" : "chapter"}`;
 
+  if (mode === "story") loadStoryDrafts();
+  else loadScriptDrafts();
+  loadStoryNotes();
+  if (mode === "script") loadMoviePlanner();
+
   document.querySelectorAll(".chapter").forEach(chapter => {
     const index = Number(chapter.dataset.chapter);
     chapter.querySelector("strong").textContent = sectionTitle(index);
   });
 
-  let activeChapter = document.querySelector(".chapter.active");
-  if (mode === "script") {
-    const savedChapter = document.querySelector(`.chapter[data-chapter="${activeSection}"]`);
-    if (savedChapter) {
-      document.querySelectorAll(".chapter").forEach(chapter => chapter.classList.remove("active"));
-      savedChapter.classList.add("active");
-      activeChapter = savedChapter;
-    }
-  }
+  let activeChapter = document.querySelector(`.chapter[data-chapter="${activeSection}"]`);
+  if (!activeChapter) activeChapter = document.querySelector(".chapter");
+  document.querySelectorAll(".chapter").forEach(chapter => chapter.classList.remove("active"));
+  activeChapter?.classList.add("active");
   if (activeChapter) {
     activeSection = Number(activeChapter.dataset.chapter);
     document.getElementById("chapterTitleInput").value = sectionTitle(activeSection);
@@ -840,10 +842,6 @@ function configureWritingMode(mode) {
   }
   renderSectionImages();
   updateWriterToolVisibility();
-  if (mode === "script") {
-    loadScriptDrafts();
-    loadMoviePlanner();
-  }
   window.lucide?.createIcons?.();
   translatePage(currentLanguage);
 }
@@ -851,6 +849,57 @@ function configureWritingMode(mode) {
 function saveActiveSection() {
   const area = document.getElementById("writingArea");
   if (area) sectionDrafts.set(`${writingMode}:${activeSection}`, area.value);
+}
+
+function restoreDraftSections(saved, mode) {
+  if (!saved || !Array.isArray(saved.sections)) return;
+  for (const key of sectionDrafts.keys()) {
+    if (key.startsWith(`${mode}:`)) sectionDrafts.delete(key);
+  }
+  for (const key of sectionTitles.keys()) {
+    if (key.startsWith(`${mode}:`)) sectionTitles.delete(key);
+  }
+  saved.sections.forEach(section => {
+    const number = Number(section.number);
+    if (!Number.isInteger(number)) return;
+    sectionDrafts.set(`${mode}:${number}`, String(section.content || ""));
+    sectionTitles.set(`${mode}:${number}`, String(section.title || sectionTitle(number)));
+  });
+  const chapterList = document.getElementById("chapterList");
+  chapterList.replaceChildren();
+  const numbers = saved.sections.map(section => Number(section.number)).filter(Number.isInteger);
+  const restoredNumbers = numbers.length ? numbers : [1];
+  restoredNumbers.forEach(number => {
+    chapterList.appendChild(createSectionButton(number, sectionTitle(number)));
+  });
+  chapterCount = Math.max(3, ...restoredNumbers);
+  const active = Number(saved.activeSection);
+  activeSection = restoredNumbers.includes(active) ? active : restoredNumbers[0];
+}
+
+function saveStoryDrafts() {
+  if (writingMode !== "story") return;
+  saveActiveSection();
+  const sections = [...document.querySelectorAll(".chapter")].map(chapter => ({
+    number: Number(chapter.dataset.chapter),
+    title: chapter.querySelector("strong").textContent,
+    content: sectionDrafts.get(`story:${chapter.dataset.chapter}`) || ""
+  }));
+  try {
+    localStorage.setItem(storyDraftStorageKey, JSON.stringify({ activeSection, sections }));
+  } catch (error) {
+    console.error("Could not save the novel draft.", error);
+    showToast("Could not save the novel draft.");
+  }
+}
+
+function loadStoryDrafts() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storyDraftStorageKey) || "null");
+    restoreDraftSections(saved, "story");
+  } catch {
+    localStorage.removeItem(storyDraftStorageKey);
+  }
 }
 
 function saveScriptDrafts() {
@@ -875,17 +924,26 @@ function saveScriptDrafts() {
 function loadScriptDrafts() {
   try {
     const saved = JSON.parse(localStorage.getItem(scriptDraftStorageKey) || "null");
-    if (!saved || !Array.isArray(saved.sections)) return;
-    saved.sections.forEach(section => {
-      const number = Number(section.number);
-      if (!Number.isInteger(number)) return;
-      sectionDrafts.set(`script:${number}`, String(section.content || ""));
-      sectionTitles.set(`script:${number}`, String(section.title || sectionTitle(number)));
-    });
-    const active = Number(saved.activeSection);
-    if (Number.isInteger(active)) activeSection = active;
+    restoreDraftSections(saved, "script");
   } catch {
     localStorage.removeItem(scriptDraftStorageKey);
+  }
+}
+
+function saveStoryNotes() {
+  try {
+    localStorage.setItem(storyNotesStorageKey, document.getElementById("storyNotes").value);
+  } catch (error) {
+    console.error("Could not save story notes.", error);
+    showToast("Could not save story notes.");
+  }
+}
+
+function loadStoryNotes() {
+  try {
+    document.getElementById("storyNotes").value = localStorage.getItem(storyNotesStorageKey) || "";
+  } catch {
+    document.getElementById("storyNotes").value = "";
   }
 }
 
@@ -3116,11 +3174,14 @@ window.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("writingArea").addEventListener("input", updateWordCount);
   document.getElementById("writingArea").addEventListener("input", event => {
-    if (writingMode === "script") {
+    if (writingMode === "story") {
+      saveStoryDrafts();
+    } else {
       saveScriptDrafts();
       showCharacterSuggestions(event.currentTarget);
     }
   });
+  document.getElementById("storyNotes").addEventListener("input", saveStoryNotes);
   document.getElementById("writingArea").addEventListener("keydown", handleScriptKeydown);
   document.getElementById("writingArea").addEventListener("compositionend", event => {
     if (writingMode === "script") showCharacterSuggestions(event.currentTarget);
@@ -3205,6 +3266,8 @@ window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("chapterTitleInput").addEventListener("input", event => {
     const activeChapter = document.querySelector(".chapter.active");
     if (activeChapter) activeChapter.querySelector("strong").textContent = event.target.value || sectionTitle(activeSection);
+    if (writingMode === "story") saveStoryDrafts();
+    else saveScriptDrafts();
   });
 
   document.querySelectorAll("[data-screenplay]").forEach(button => {
@@ -3260,4 +3323,41 @@ window.addEventListener("DOMContentLoaded", () => {
   });
 
   updateWordCount();
+});
+document.addEventListener("keydown", (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") {
+    return;
+  }
+
+  event.preventDefault();
+
+  const editorEl =
+    document.querySelector("#scriptEditor, [contenteditable='true'], textarea");
+  const content = editorEl
+    ? ("value" in editorEl ? editorEl.value : editorEl.innerText)
+    : "";
+
+  try {
+    localStorage.setItem("dreamora_script_backup", content);
+    localStorage.setItem("dreamora_script_saved_at", new Date().toISOString());
+  } catch (err) {
+    console.error("localStorage save failed:", err);
+  }
+
+  const blob = new Blob(["\uFEFF" + content], {
+    type: "text/plain;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "dreamora-script.txt";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+
+  const statusEl = document.querySelector("#saveStatus, .save-status");
+  if (statusEl) {
+    statusEl.textContent = "Saved (backup downloaded)";
+  }
 });
